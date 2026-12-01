@@ -55,12 +55,32 @@
       <!-- 左右主區域 -->
       <div class="color-arena">
         <!-- 左側：題目 -->
+        <!-- 左側：題目（底圖換成每題專屬的「黃框＋題目文字」合成圖） -->
         <div class="left-question-panel">
+          <!-- 👇 每題專屬的合成圖檔（JS 會隨題目自動切換 src） -->
+          <img
+            id="question-board-img"
+            src="../img/色彩題/題目1.png"
+            class="question-board-img"
+            alt="題目板"
+          />
+
+          <!-- 1. 保留：紅色按鈕上的字 -->
           <div class="panel-tag">題目目標色</div>
-          <div id="question-text" class="question-desc">
-            請觀察左方色塊<br />調出飽滿的「視傳活力橘」！
+
+          <!-- 原本的文字框設為透明佔位（不顯示文字，但保留原本高度讓下方色塊不跑位！） -->
+          <div
+            id="question-text"
+            class="question-desc"
+            style="visibility: hidden"
+          >
+            佔位高度
           </div>
+
+          <!-- 2. 保留：中間目標色塊 -->
           <div id="target-swatch" class="target-swatch-box"></div>
+
+          <!-- 3. 保留：色框下的字 -->
           <div class="hint-note">達標門檻：相似度 85% 以上</div>
         </div>
 
@@ -133,14 +153,17 @@
       const colorQuestions = [
         {
           title: "請觀察左方色塊<br>調出飽滿的「視傳活力橘」！",
+          boardImg: "../img/色彩題/題目1.png", // 👈 改成第 1 題合成圖實際檔名
           targetHex: "#ff5500",
         },
         {
           title: "印刷設計必考！<br>請調出左方的「標準青藍色」",
+          boardImg: "../img/色彩題/題目2.png", // 👈 改成第 2 題合成圖實際檔名
           targetHex: "#00a0e9",
         },
         {
           title: "數位介面常用色！<br>請調出左方的「賽博薄荷綠」",
+          boardImg: "../img/色彩題/題目3.png", // 👈 改成第 3 題合成圖實際檔名
           targetHex: "#18c98d",
         },
       ];
@@ -391,7 +414,14 @@
       function loadColorQuestion() {
         isLocked = false;
         const q = colorQuestions[currentQ];
-        questionText.innerHTML = q.title; // 👈 改成 innerHTML 才會識別 <br> 換行！
+        questionText.innerHTML = q.title;
+
+        // 👇 加上這三行：隨題目自動切換左側「黃框＋題目文字」合成底圖！
+        const boardImgEl = document.getElementById("question-board-img");
+        if (boardImgEl && q.boardImg) {
+          boardImgEl.src = q.boardImg;
+        }
+
         targetSwatch.style.backgroundColor = q.targetHex;
         qProgress.textContent = `第 ${currentQ + 1} / ${colorQuestions.length} 題`;
 

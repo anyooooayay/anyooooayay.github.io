@@ -719,3 +719,37 @@ body *::after {
     scale 0.01s ease,
     rotate 0.01s ease;
 }
+/* =====================================================================
+   第二關左側題目板：改用每題專屬「黃框＋題目文字」合成圖
+   ===================================================================== */
+.left-question-panel {
+  position: relative !important;
+  background: transparent !important; /* 移除原本 CSS 寫死的米白底色 */
+  border: none !important; /* 移除原本 CSS 寫死的咖啡色外框 */
+  box-shadow: none !important;
+}
+
+/* 每題專屬「黃框＋題目文字」合成底圖（鋪滿左側卡片） */
+.question-board-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill; /* 貼合左側卡片長寬比，若合成圖已照卡片比例繪製也可改為 contain */
+  z-index: 1;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+/* 保留的「題目目標色(紅按鈕)」、「色塊」、「達標門檻」全部浮在合成圖上方 */
+.left-question-panel .panel-tag,
+.left-question-panel #target-swatch,
+.left-question-panel .hint-note {
+  position: relative;
+  z-index: 5;
+}
+/* 補償左側面板 border: none 造成的 6px 高度差，讓「題目目標色」與右邊完全水平對齊 */
+.left-question-panel .panel-tag {
+  margin-top: -30px !important;
+  padding-left: 15px !important;
+}

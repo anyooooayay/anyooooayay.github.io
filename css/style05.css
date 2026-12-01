@@ -1179,3 +1179,31 @@ input[type="submit"],
   background: #ffd23f;
   color: #002376;
 }
+
+/* =====================================================================
+   修正第三關說明彈窗（#font-intro-modal）文字超出黃框的問題
+   ===================================================================== */
+#font-intro-modal .intro-pixel-box {
+  width: 82% !important;
+  max-width: 860px !important;
+  padding: 28px 32px !important;
+  box-sizing: border-box !important;
+}
+
+#font-intro-modal .intro-rules {
+  width: 100% !important;
+  padding: 18px 22px !important;
+  box-sizing: border-box !important;
+}
+
+#font-intro-modal .intro-rules p {
+  white-space: normal !important; /* 允許長句子自動換行，絕不衝出框外 */
+  word-break: break-word !important; /* 確保中文與標點符號正常折行 */
+  line-height: 1.65 !important;
+  font-size: 20px !important;
+  margin-bottom: 10px !important;
+}
+
+#font-intro-modal .intro-rules p:last-child {
+  margin-bottom: 0 !important;
+}

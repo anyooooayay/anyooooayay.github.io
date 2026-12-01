@@ -650,7 +650,7 @@
           const sfxLose = document.getElementById("sfx-lose");
 
           if (totalScore >= passThreshold) {
-            // 1. 請將這裡的路徑改成 VS Code 左側資料夾裡「一模一樣的資料夾與檔名」
+            // 1. 依前面選擇的角色對應不同的通關 MP4 影片
             const winVideoMap = {
               "角色 1": "../video/角色1通關.mp4",
               "角色 2": "../video/角色2通關.mp4",
@@ -660,32 +660,19 @@
               角色3: "../video/角色3通關.mp4",
             };
 
-            const videoModal = document.getElementById("win-video-modal");
-            const storyVideo = document.getElementById("win-story-video");
-            const videoSrc = winVideoMap[savedChar] || "../video/角色1通關.mp4";
+            // 2. 第二支共通結局影片：三個老師變回來的影片路徑（請改成實際資料夾與檔名！）
+            const TEACHERS_RETURN_VIDEO = "../video/開場倒轉.mp4";
 
-            if (videoModal && storyVideo) {
-              storyVideo.src = videoSrc;
-              storyVideo.onerror = () => {
-                alert("找不到影片檔案，請檢查路徑是否正確：\n" + videoSrc);
-                finishWinVideo();
-              };
-              videoModal.style.display = "flex";
-
-              storyVideo.onended = () => {
-                finishWinVideo();
-              };
-
-              storyVideo.play().catch(() => {
-                storyVideo.muted = true;
-                storyVideo.play().catch(() => {
-                  finishWinVideo();
-                });
-              });
-            } else {
-              alert("找不到 win-video-modal，請確認 HTML 有貼上影片區塊！");
-              finishWinVideo();
+            // 建立播放清單（有角色影片就先播角色影片，接著自動播三個老師變回來影片）
+            const videoQueue = [];
+            if (winVideoMap[savedChar]) {
+              videoQueue.push(winVideoMap[savedChar]);
             }
+            if (TEACHERS_RETURN_VIDEO) {
+              videoQueue.push(TEACHERS_RETURN_VIDEO);
+            }
+
+            playWinVideoSequence(videoQueue);
           } else {
             // 2. 挑戰失敗：播放失敗居留證音樂
             if (sfxLose) {
@@ -729,8 +716,79 @@
       let webcamStream = null;
       let isCountingSnap = false; // 防止倒數期間重複連點按鈕
 
-      // 通關影片播完（或點擊略過）後：關閉影片、播放通關音效並開啟獎狀與鏡頭
+      let currentWinPlaylist = [];
+      let currentWinVideoIdx = 0;
+
+      // 依序播放通關影片清單（第 1 支：角色專屬 ➔ 第 2 支：三個老師變回來）
+      function playWinVideoSequence(playlist) {
+        currentWinPlaylist = playlist;
+        currentWinVideoIdx = 0;
+
+        if (!currentWinPlaylist || currentWinPlaylist.length === 0) {
+          showFinalWinCertificate();
+          return;
+        }
+
+        // 暫停外層全站背景音樂，避免與影片音效重疊
+        try {
+          const parentBgm = window.parent.document.getElementById("global-bgm");
+          if (parentBgm) parentBgm.pause();
+        } catch (e) {}
+
+        playNextWinVideoInQueue();
+      }
+
+      function playNextWinVideoInQueue() {
+        const videoModal = document.getElementById("win-video-modal");
+        const storyVideo = document.getElementById("win-story-video");
+
+        // 所有影片都播完（或全部略過）➔ 正式顯示通關獎狀與自拍鏡頭！
+        if (
+          !videoModal ||
+          !storyVideo ||
+          currentWinVideoIdx >= currentWinPlaylist.length
+        ) {
+          showFinalWinCertificate();
+          return;
+        }
+
+        const videoSrc = currentWinPlaylist[currentWinVideoIdx];
+        videoModal.style.display = "flex";
+        storyVideo.src = videoSrc;
+
+        // 單支影片播完或載入失敗時，自動推進到下一支影片
+        storyVideo.onended = () => {
+          currentWinVideoIdx++;
+          playNextWinVideoInQueue();
+        };
+        storyVideo.onerror = () => {
+          console.warn("找不到影片檔，自動跳下一支：", videoSrc);
+          currentWinVideoIdx++;
+          playNextWinVideoInQueue();
+        };
+
+        storyVideo.play().catch(() => {
+          storyVideo.muted = true;
+          storyVideo.play().catch(() => {
+            currentWinVideoIdx++;
+            playNextWinVideoInQueue();
+          });
+        });
+      }
+
+      // 綁定 HTML 右下角原本的 onclick="finishWinVideo()"：按下「略過動畫」時跳下一支影片
       function finishWinVideo() {
+        const storyVideo = document.getElementById("win-story-video");
+        if (storyVideo) {
+          storyVideo.pause();
+          storyVideo.onended = null;
+        }
+        currentWinVideoIdx++;
+        playNextWinVideoInQueue();
+      }
+
+      // 所有影片播完後：關閉黑底影片層、恢復音樂並顯示通關獎狀與自拍鏡頭
+      function showFinalWinCertificate() {
         const videoModal = document.getElementById("win-video-modal");
         const storyVideo = document.getElementById("win-story-video");
 
@@ -746,7 +804,6 @@
         const savedChar = localStorage.getItem("selectedCharacter") || "角色 1";
         const sfxWin = document.getElementById("sfx-win");
 
-        // 重新計算總分與角色對照表（解決跨函式找不到 totalScore / resultCharacterMap 導致黑屏的 Bug！）
         const finalTotalQuestions = 14;
         const finalTotalScore = s1 + s2 + totalStage3Score;
         const winCharacterMap = {
@@ -777,30 +834,6 @@
         }
         if (successModal) successModal.style.display = "flex";
         startWebcam();
-      }
-
-      // 通關獎狀：開啟鏡頭即時預覽（修正無畫面問題）
-      function startWebcam() {
-        const video = document.getElementById("player-webcam");
-        const canvas = document.getElementById("photo-canvas");
-        if (!video) return;
-
-        video.style.display = "block";
-        if (canvas) canvas.style.display = "none";
-
-        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-          navigator.mediaDevices
-            .getUserMedia({ video: { facingMode: "user" }, audio: false })
-            .then((stream) => {
-              webcamStream = stream;
-              video.srcObject = stream;
-              video.muted = true; // 確保靜音以符合瀏覽器自動預覽政策
-              video.play().catch((e) => console.warn("預覽播放提醒：", e));
-            })
-            .catch((err) => {
-              console.error("通關獎狀鏡頭開啟失敗：", err);
-            });
-        }
       }
 
       // 2. 失敗居留證：一進入頁面立刻開啟即時鏡頭預覽
