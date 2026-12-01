@@ -155,16 +155,26 @@
       /* 右上角常駐的像素音樂開關按鈕 */
       #global-bgm-btn {
         position: fixed;
-        top: 16px;
-        right: 16px;
+        top: 20px;
+        right: 20px;
         z-index: 9999;
         width: 46px;
         height: 46px;
-        font-size: 22px;
+        padding: 0;
+        background: transparent;
+        border: none;
         cursor: pointer;
         display: flex;
         justify-content: center;
         align-items: center;
+      }
+
+      #bgm-icon-img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        image-rendering: pixelated;
+        pointer-events: none;
       }
 
       /* 全螢幕按鈕：筆電預設隱藏，只在手機／平板顯示並排在喇叭左邊 */
@@ -252,8 +262,9 @@
     <!-- 1. 全站唯一的背景音樂播放器（永遠不會因為換頁而中斷） -->
     <audio id="global-bgm" src="sound/背景音樂.mp3" loop preload="auto"></audio>
 
-    <!-- 2. 右上角全站通用音樂開關 -->
-    <button id="global-bgm-btn" title="開關背景音樂">🔊</button>
+    <button id="global-bgm-btn" title="開關背景音樂">
+      <img id="bgm-icon-img" src="img/小裝飾/聲音開.png" alt="開關背景音樂" />
+    </button>
 
     <!-- 用固定視窗外框包住遊戲，讓外層 body 可以往上滑收起 Safari 網址列 -->
     <div id="stage-wrapper">
@@ -306,8 +317,13 @@
 
       const bgm = document.getElementById("global-bgm");
       const bgmBtn = document.getElementById("global-bgm-btn");
+      const bgmIconImg = document.getElementById("bgm-icon-img");
       const gameFrame = document.getElementById("game-frame");
       bgm.volume = 0.3;
+
+      // 👇 在這裡填入你們「聲音開」與「聲音關」兩張圖的實際路徑
+      const ICON_SOUND_ON = "img/小裝飾/聲音開.png";
+      const ICON_SOUND_OFF = "img/小裝飾/聲音關.png";
 
       // 核心：依目前手機/平板/電腦真實可視視窗大小自動等比縮放（網址列收起會自動放大）
       function fitGameStage() {
@@ -362,16 +378,16 @@
 
       let isMusicStarted = false;
 
-      // 嘗試一打開網頁就自動播放音樂
+      // 嘗試一打開網頁就自動播放音樂（同步切換兩張圖示）
       function tryAutoPlay() {
         bgm
           .play()
           .then(() => {
             isMusicStarted = true;
-            bgmBtn.textContent = "🔊";
+            if (bgmIconImg) bgmIconImg.src = ICON_SOUND_ON;
           })
           .catch(() => {
-            bgmBtn.textContent = "🔇";
+            if (bgmIconImg) bgmIconImg.src = ICON_SOUND_OFF;
           });
       }
 
@@ -393,15 +409,15 @@
         } catch (e) {}
       });
 
-      // 右上角手動開關按鈕
+      // 右上角手動開關按鈕（點擊時在兩張圖片之間切換）
       bgmBtn.addEventListener("click", () => {
         if (bgm.paused) {
           bgm.play();
-          bgmBtn.textContent = "🔊";
+          if (bgmIconImg) bgmIconImg.src = ICON_SOUND_ON;
           isMusicStarted = true;
         } else {
           bgm.pause();
-          bgmBtn.textContent = "🔇";
+          if (bgmIconImg) bgmIconImg.src = ICON_SOUND_OFF;
         }
       });
     </script>
