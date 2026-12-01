@@ -12,6 +12,58 @@
     <link rel="icon" type="image/png" href="../img/小裝飾/Iconeye1.png" />
   </head>
   <body>
+    <!-- 只保留這唯一一個過場動畫影片區塊，把下面重複的舊區塊整個刪掉！ -->
+    <!-- 過場影片遮罩：預設徹底隱藏，點擊眼睛按鈕才顯示 -->
+    <div
+      id="intro-transition-modal"
+      onclick="goToPage01_2()"
+      style="
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: #000;
+        z-index: 999990;
+        justify-content: center;
+        align-items: center;
+        cursor: pointer;
+      "
+    >
+      <video
+        id="intro-transition-video"
+        src="../video/開場動畫.mp4"
+        playsinline
+        preload="auto"
+        style="
+          display: none;
+          width: 100vw;
+          height: 100vh;
+          object-fit: cover;
+          pointer-events: none;
+        "
+      ></video>
+      <button
+        id="skip-intro-btn"
+        type="button"
+        onclick="goToPage01_2(event)"
+        style="
+          position: fixed;
+          bottom: 28px;
+          right: 28px;
+          z-index: 2147483647;
+          background: rgba(0, 35, 118, 0.92);
+          color: #ffd23f;
+          border: 3px solid #ffd23f;
+          border-radius: 8px;
+          padding: 12px 22px;
+          font-size: 16px;
+          font-weight: bold;
+          cursor: pointer;
+        "
+      >
+        略過動畫 ▶▶
+      </button>
+    </div>
+
     <img
       src="../img/背景/首頁純背景.png"
       class="background-img"
@@ -131,7 +183,7 @@
         if (titleEn) titleEn.classList.add("start-anim");
       });
 
-      // ③ 點擊眼睛按鈕：播放音效 + 放大轉場跳轉（背景音樂交由外層 index.html 持續播放）
+      // ③ 點擊眼睛按鈕：播放音效 + 放大轉場後播放過場影片
       const eyeLink = document.getElementById("eye-enter-link");
       const eyeSfx = document.getElementById("eye-click-sfx");
       if (eyeSfx) eyeSfx.volume = 0.75;
@@ -151,43 +203,63 @@
 
           document.body.classList.add("zoom-enter");
 
-          const targetUrl = eyeLink.getAttribute("href");
           setTimeout(() => {
-            window.location.href = targetUrl;
+            playIntroTransitionVideo(); // 👈 改成先播放過場影片，不再直接跳頁！
           }, 800);
         });
       }
-      // 滑鼠移動時產生復古像素小星星拖尾特效
-      document.addEventListener("mousemove", (e) => {
-        // 降低產生頻率（約 30% 機率），避免畫面太雜亂
-        if (Math.random() > 0.3) return;
 
-        const pixel = document.createElement("div");
-        pixel.style.position = "fixed";
-        pixel.style.left = `${e.clientX}px`;
-        pixel.style.top = `${e.clientY}px`;
-        pixel.style.width = "6px";
-        pixel.style.height = "6px";
-        pixel.style.backgroundColor = "#ffd23f"; // 金黃色像素點
-        pixel.style.boxShadow = "0 0 4px #ffffff";
-        pixel.style.pointerEvents = "none";
-        pixel.style.zIndex = "99998";
-        pixel.style.transition =
-          "transform 0.5s ease-out, opacity 0.5s ease-out";
+      // 點擊開始後：先播放過場 MP4 影片，播完再進入 01-2.html
+      function playIntroTransitionVideo() {
+        const modal = document.getElementById("intro-transition-modal");
+        const video = document.getElementById("intro-transition-video");
 
-        document.body.appendChild(pixel);
+        // 1. 移除首頁轉場動畫並強制恢復整個畫面的點擊感應！
+        document.body.classList.remove("zoom-enter");
+        document.body.style.pointerEvents = "auto";
+        document.body.style.opacity = "1";
+        document.body.style.transform = "none";
 
-        // 下一幀開始往下微飄並淡出
-        requestAnimationFrame(() => {
-          pixel.style.transform = `translate(${(Math.random() - 0.5) * 20}px, 15px) scale(0.2)`;
-          pixel.style.opacity = "0";
-        });
+        try {
+          const parentBgm = window.parent.document.getElementById("global-bgm");
+          if (parentBgm) parentBgm.pause();
+        } catch (e) {}
 
-        // 0.5 秒後自動移除，完全不佔記憶體
-        setTimeout(() => {
-          pixel.remove();
-        }, 500);
-      });
+        if (modal && video) {
+          modal.style.display = "flex";
+          video.style.display = "block"; // 👈 點擊眼睛後才顯示影片
+          video.onended = goToPage01_2;
+          // ...（其餘不變）
+
+          video.play().catch(() => {
+            video.muted = true;
+            video.play().catch(() => goToPage01_2());
+          });
+        } else {
+          goToPage01_2();
+        }
+      }
+
+      // 影片播完或按下略過後：恢復背景音樂並正式跳轉至 01-2.html
+      let isJumping01_2 = false;
+      function goToPage01_2(e) {
+        if (e) e.stopPropagation();
+        if (isJumping01_2) return;
+        isJumping01_2 = true;
+
+        const video = document.getElementById("intro-transition-video");
+        if (video) {
+          video.pause();
+          video.onended = null;
+        }
+        try {
+          const parentBgm = window.parent.document.getElementById("global-bgm");
+          if (parentBgm && parentBgm.paused) parentBgm.play().catch(() => {});
+        } catch (err) {}
+
+        // 關鍵修正：跳轉至 01-2.html（不再呼叫 playIntroTransitionVideo）
+        window.location.href = "01-2.html";
+      }
     </script>
   </body>
 </html>
