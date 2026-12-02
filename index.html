@@ -261,7 +261,66 @@
   <body>
     <!-- 1. 全站唯一的背景音樂播放器（永遠不會因為換頁而中斷） -->
     <audio id="global-bgm" src="sound/背景音樂.mp3" loop preload="auto"></audio>
-
+    <!-- 遊戲啟動與相機授權引導層（確保手機 100% 跳出相機允許視窗） -->
+    <div
+      id="perm-start-overlay"
+      style="
+        position: fixed;
+        inset: 0;
+        background: rgba(7, 19, 48, 0.92);
+        z-index: 99998;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+      "
+    >
+      <div
+        style="
+          background: #fffdf5;
+          border: 4px solid #3b1e10;
+          box-shadow:
+            0 0 0 4px #ffd23f,
+            0 0 0 8px #002376,
+            0 16px 36px rgba(0, 0, 0, 0.9);
+          padding: 28px 24px;
+          max-width: 360px;
+          text-align: center;
+        "
+      >
+        <div style="font-size: 38px; margin-bottom: 10px">📸</div>
+        <h2 style="color: #002376; font-size: 20px; margin-bottom: 10px">
+          準備進入勇闖視傳系
+        </h2>
+        <p
+          style="
+            color: #5a2d18;
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 18px;
+          "
+        >
+          通關紀念證書需要拍攝專屬大頭照，<br />
+          請點擊下方按鈕<strong>允許相機權限</strong>並開啟音效！
+        </p>
+        <button
+          id="grant-cam-btn"
+          type="button"
+          style="
+            background: #2e7d32;
+            color: #fff;
+            border: 3px solid #1b5e20;
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+          "
+        >
+          允許相機並開始遊戲 ▶
+        </button>
+      </div>
+    </div>
     <button id="global-bgm-btn" title="開關背景音樂">
       <img id="bgm-icon-img" src="img/小裝飾/聲音開.png" alt="開關背景音樂" />
     </button>
@@ -321,21 +380,18 @@
       const gameFrame = document.getElementById("game-frame");
       bgm.volume = 0.3;
 
-      // 👇 在這裡填入你們「聲音開」與「聲音關」兩張圖的實際路徑
       const ICON_SOUND_ON = "img/小裝飾/聲音開.png";
       const ICON_SOUND_OFF = "img/小裝飾/聲音關.png";
 
-      // 核心：依目前手機/平板/電腦真實可視視窗大小自動等比縮放（網址列收起會自動放大）
+      // 核心：依目前手機/平板/電腦真實可視視窗大小自動等比縮放
       function fitGameStage() {
         if (!gameFrame) return;
 
-        // 筆電／桌機版（寬度 > 1024px）：維持原本滿版，不套用縮放
         if (window.innerWidth > 1024) {
           gameFrame.style.transform = "none";
           return;
         }
 
-        // 優先讀取手機真實可視區域寬高（Safari 網址列往上滑收起後會立刻變大）
         const viewW = window.visualViewport
           ? window.visualViewport.width
           : window.innerWidth;
@@ -353,6 +409,9 @@
       window.addEventListener("orientationchange", () => {
         setTimeout(fitGameStage, 120);
       });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", fitGameStage);
+      }
       fitGameStage();
 
       // 手機／電腦全螢幕切換函式（等相機權限處理完畢後才呼叫）
@@ -367,39 +426,9 @@
         }
       }
 
-      // 一開場玩家點擊時：先跳出「允許相機」視窗，等點完才進入全螢幕！
-      let hasInitPermissions = false;
-      function handleFirstUserInteraction() {
-        if (hasInitPermissions) return;
-        hasInitPermissions = true;
-
-        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-          navigator.mediaDevices
-            .getUserMedia({ video: { facingMode: "user" }, audio: false })
-            .then((stream) => {
-              // 取得授權後立刻關閉鏡頭軌道，避免遊戲過程中鏡頭燈亮著或耗電
-              stream.getTracks().forEach((track) => track.stop());
-            })
-            .catch(() => {
-              // 若玩家按拒絕，仍正常進行遊戲不卡關
-            })
-            .finally(() => {
-              // 關鍵：等相機權限彈窗點完後，才接續請求全螢幕！
-              requestMobileFullscreen();
-            });
-        } else {
-          requestMobileFullscreen();
-        }
-      }
-
-      // 同時監聽手機網址列收合時的視覺高度變化，即時把遊戲放到最大
-      if (window.visualViewport) {
-        window.visualViewport.addEventListener("resize", fitGameStage);
-      }
-
       let isMusicStarted = false;
 
-      // 嘗試一打開網頁就自動播放音樂（同步切換兩張圖示）
+      // 嘗試播放音樂（同步切換兩張圖示）
       function tryAutoPlay() {
         bgm
           .play()
@@ -414,32 +443,32 @@
 
       tryAutoPlay();
 
-      // 監聽外層與內部 iframe 的第一次點擊：先啟動音樂、問相機權限，點完再進全螢幕
-      document.addEventListener(
-        "click",
-        () => {
-          handleFirstUserInteraction();
-          if (!isMusicStarted) {
-            tryAutoPlay();
-          }
-        },
-        { once: true },
-      );
+      // 👇 綁定「允許相機並開始遊戲」按鈕：由玩家直接點擊觸發相機授權 ➔ 點完再進全螢幕
+      const permOverlay = document.getElementById("perm-start-overlay");
+      const grantCamBtn = document.getElementById("grant-cam-btn");
 
-      gameFrame.addEventListener("load", () => {
-        try {
-          gameFrame.contentWindow.document.body.addEventListener(
-            "click",
-            () => {
-              handleFirstUserInteraction();
-              if (!isMusicStarted) {
-                tryAutoPlay();
-              }
-            },
-            { once: true },
-          );
-        } catch (e) {}
-      });
+      if (grantCamBtn) {
+        grantCamBtn.addEventListener("click", () => {
+          if (!isMusicStarted) tryAutoPlay();
+
+          if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            navigator.mediaDevices
+              .getUserMedia({ video: { facingMode: "user" }, audio: false })
+              .then((stream) => {
+                // 拿到權限後立刻釋放鏡頭，避免遊戲中亮綠燈
+                stream.getTracks().forEach((track) => track.stop());
+              })
+              .catch(() => {})
+              .finally(() => {
+                if (permOverlay) permOverlay.style.display = "none";
+                requestMobileFullscreen(); // 授權完畢後才執行全螢幕
+              });
+          } else {
+            if (permOverlay) permOverlay.style.display = "none";
+            requestMobileFullscreen();
+          }
+        });
+      }
 
       // 右上角手動開關按鈕（點擊時在兩張圖片之間切換）
       bgmBtn.addEventListener("click", () => {
