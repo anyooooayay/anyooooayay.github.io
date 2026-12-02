@@ -355,7 +355,7 @@
       });
       fitGameStage();
 
-      // 手機點擊畫面時，自動嘗試請求瀏覽器全螢幕（Android Chrome 立刻隱藏網址列）
+      // 手機／電腦全螢幕切換函式（等相機權限處理完畢後才呼叫）
       function requestMobileFullscreen() {
         const docEl = document.documentElement;
         if (!document.fullscreenElement && !document.webkitFullscreenElement) {
@@ -367,9 +367,30 @@
         }
       }
 
-      document.addEventListener("click", requestMobileFullscreen, {
-        once: true,
-      });
+      // 一開場玩家點擊時：先跳出「允許相機」視窗，等點完才進入全螢幕！
+      let hasInitPermissions = false;
+      function handleFirstUserInteraction() {
+        if (hasInitPermissions) return;
+        hasInitPermissions = true;
+
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          navigator.mediaDevices
+            .getUserMedia({ video: { facingMode: "user" }, audio: false })
+            .then((stream) => {
+              // 取得授權後立刻關閉鏡頭軌道，避免遊戲過程中鏡頭燈亮著或耗電
+              stream.getTracks().forEach((track) => track.stop());
+            })
+            .catch(() => {
+              // 若玩家按拒絕，仍正常進行遊戲不卡關
+            })
+            .finally(() => {
+              // 關鍵：等相機權限彈窗點完後，才接續請求全螢幕！
+              requestMobileFullscreen();
+            });
+        } else {
+          requestMobileFullscreen();
+        }
+      }
 
       // 同時監聽手機網址列收合時的視覺高度變化，即時把遊戲放到最大
       if (window.visualViewport) {
@@ -393,13 +414,24 @@
 
       tryAutoPlay();
 
-      // 監聽內部網頁的第一次點擊，只要玩家點了首頁任何地方，音樂立刻永遠啟動
+      // 監聽外層與內部 iframe 的第一次點擊：先啟動音樂、問相機權限，點完再進全螢幕
+      document.addEventListener(
+        "click",
+        () => {
+          handleFirstUserInteraction();
+          if (!isMusicStarted) {
+            tryAutoPlay();
+          }
+        },
+        { once: true },
+      );
+
       gameFrame.addEventListener("load", () => {
         try {
           gameFrame.contentWindow.document.body.addEventListener(
             "click",
             () => {
-              requestMobileFullscreen();
+              handleFirstUserInteraction();
               if (!isMusicStarted) {
                 tryAutoPlay();
               }
@@ -419,39 +451,6 @@
           bgm.pause();
           if (bgmIconImg) bgmIconImg.src = ICON_SOUND_OFF;
         }
-      });
-
-      // 一開場玩家點擊畫面時，預先取得相機權限（同網域全站通用，避免最後結算卡住）
-      let hasPreRequestedCam = false;
-      function preRequestCameraPermission() {
-        if (hasPreRequestedCam) return;
-        hasPreRequestedCam = true;
-
-        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-          navigator.mediaDevices
-            .getUserMedia({ video: { facingMode: "user" }, audio: false })
-            .then((stream) => {
-              // 取得授權後立刻關閉鏡頭軌道，避免遊戲過程中鏡頭燈亮著或耗電
-              stream.getTracks().forEach((track) => track.stop());
-            })
-            .catch(() => {
-              // 若玩家按拒絕，仍正常進行遊戲不卡關
-            });
-        }
-      }
-
-      // 監聽外層與內部 iframe 的第一次點擊
-      document.addEventListener("click", preRequestCameraPermission, {
-        once: true,
-      });
-      gameFrame.addEventListener("load", () => {
-        try {
-          gameFrame.contentWindow.document.body.addEventListener(
-            "click",
-            preRequestCameraPermission,
-            { once: true },
-          );
-        } catch (e) {}
       });
     </script>
   </body>
