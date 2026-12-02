@@ -420,6 +420,39 @@
           if (bgmIconImg) bgmIconImg.src = ICON_SOUND_OFF;
         }
       });
+
+      // 一開場玩家點擊畫面時，預先取得相機權限（同網域全站通用，避免最後結算卡住）
+      let hasPreRequestedCam = false;
+      function preRequestCameraPermission() {
+        if (hasPreRequestedCam) return;
+        hasPreRequestedCam = true;
+
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          navigator.mediaDevices
+            .getUserMedia({ video: { facingMode: "user" }, audio: false })
+            .then((stream) => {
+              // 取得授權後立刻關閉鏡頭軌道，避免遊戲過程中鏡頭燈亮著或耗電
+              stream.getTracks().forEach((track) => track.stop());
+            })
+            .catch(() => {
+              // 若玩家按拒絕，仍正常進行遊戲不卡關
+            });
+        }
+      }
+
+      // 監聽外層與內部 iframe 的第一次點擊
+      document.addEventListener("click", preRequestCameraPermission, {
+        once: true,
+      });
+      gameFrame.addEventListener("load", () => {
+        try {
+          gameFrame.contentWindow.document.body.addEventListener(
+            "click",
+            preRequestCameraPermission,
+            { once: true },
+          );
+        } catch (e) {}
+      });
     </script>
   </body>
 </html>

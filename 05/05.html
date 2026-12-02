@@ -836,14 +836,26 @@
         startWebcam();
       }
 
-      // 2. 失敗居留證：一進入頁面立刻開啟即時鏡頭預覽
-      function startFailWebcam() {
-        const video = document.getElementById("fail-webcam");
-        const canvas = document.getElementById("fail-photo-canvas");
+      // 共用高相容鏡頭啟動器（解決手機 Safari 權限已給卻黑畫面問題）
+      function initCameraStream(videoId, canvasId) {
+        const video = document.getElementById(videoId);
+        const canvas = document.getElementById(canvasId);
         if (!video) return;
+
+        // 強制寫入 iPhone Safari 自動預覽必備屬性
+        video.setAttribute("autoplay", "");
+        video.setAttribute("playsinline", "");
+        video.setAttribute("muted", "");
+        video.muted = true;
 
         video.style.display = "block";
         if (canvas) canvas.style.display = "none";
+
+        // 釋放舊串流，避免鏡頭被重複佔用
+        if (webcamStream) {
+          webcamStream.getTracks().forEach((t) => t.stop());
+          webcamStream = null;
+        }
 
         if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
           navigator.mediaDevices
@@ -851,10 +863,24 @@
             .then((stream) => {
               webcamStream = stream;
               video.srcObject = stream;
-              video.play().catch(() => {});
+              video.onloadedmetadata = () => {
+                video.play().catch(() => {});
+              };
             })
-            .catch(() => {});
+            .catch((err) => {
+              console.warn("鏡頭開啟失敗：", err);
+            });
         }
+      }
+
+      // 1. 通關獎狀：開啟鏡頭即時預覽
+      function startWebcam() {
+        initCameraStream("player-webcam", "photo-canvas");
+      }
+
+      // 2. 失敗居留證：開啟鏡頭即時預覽
+      function startFailWebcam() {
+        initCameraStream("fail-webcam", "fail-photo-canvas");
       }
 
       // 共用「3 ➔ 2 ➔ 1 倒數自拍」（JS 直接在鏡頭框內生成最上層倒數，100% 必顯示！）
