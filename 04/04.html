@@ -149,22 +149,28 @@
       alt="滴管鼠標"
     />
     <script>
-      // 3 道設計主題色票題目（已更新為你要的新色票）
+      // 4 道設計主題色票題目（已加入第 4 題：聶永真《In Craziness Lies Genius》）
       const colorQuestions = [
         {
           title: "請觀察左方色塊<br>調出飽滿的「視傳活力橘」！",
-          boardImg: "../img/色彩題/題目1.png", // 👈 改成第 1 題合成圖實際檔名
+          boardImg: "../img/色彩題/題目1.png",
           targetHex: "#ff5500",
         },
         {
           title: "印刷設計必考！<br>請調出左方的「標準青藍色」",
-          boardImg: "../img/色彩題/題目2.png", // 👈 改成第 2 題合成圖實際檔名
+          boardImg: "../img/色彩題/題目2.png",
           targetHex: "#00a0e9",
         },
         {
           title: "數位介面常用色！<br>請調出左方的「賽博薄荷綠」",
-          boardImg: "../img/色彩題/題目3.png", // 👈 改成第 3 題合成圖實際檔名
+          boardImg: "../img/色彩題/題目3.png",
           targetHex: "#18c98d",
+        },
+        {
+          title:
+            "大師特考！《In Craziness Lies Genius》<br>請調出聶永真作品中的「螢光黃綠色」",
+          boardImg: "../img/色彩題/題目4.png", // 👈 記得在 img/色彩題/ 放入這張題目合成圖！
+          targetHex: "#c7f000", // RGB(199, 240, 0)
         },
       ];
 
@@ -411,19 +417,76 @@
         draggingHue = false;
       });
 
+      // 隱藏關卡登場音效（免音檔自動合成）
+      function playSecretChallengeSound() {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const notes = [440, 554.37, 659.25, 880];
+          notes.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.08);
+            gain.gain.setValueAtTime(0.2, ctx.currentTime + i * 0.08);
+            gain.gain.exponentialRampToValueAtTime(
+              0.01,
+              ctx.currentTime + i * 0.08 + 0.35,
+            );
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + i * 0.08);
+            osc.stop(ctx.currentTime + i * 0.08 + 0.35);
+          });
+        } catch (e) {}
+      }
+
       function loadColorQuestion() {
         isLocked = false;
         const q = colorQuestions[currentQ];
-        questionText.innerHTML = q.title;
+        const isSecret = currentQ === 3; // 第 4 題為隱藏關卡
 
-        // 👇 加上這三行：隨題目自動切換左側「黃框＋題目文字」合成底圖！
         const boardImgEl = document.getElementById("question-board-img");
-        if (boardImgEl && q.boardImg) {
-          boardImgEl.src = q.boardImg;
+        const stageTitleEl = document.querySelector(
+          ".stage-header span:first-child",
+        );
+
+        if (isSecret) {
+          // ★ 啟動隱藏關卡模式 ★
+          document.body.classList.add("secret-stage-mode");
+          if (stageTitleEl)
+            stageTitleEl.textContent = "★ SECRET STAGE // 大師色彩挑戰";
+          qProgress.textContent = "HIDDEN 4 / 4";
+          playSecretChallengeSound();
+
+          // 顯示文字題目（若還沒做題目4.png，自動借用右邊的黃框背板，100% 不會破圖！）
+          questionText.style.visibility = "visible";
+          questionText.style.fontSize = "14px";
+          questionText.style.lineHeight = "1.4";
+          questionText.innerHTML =
+            "《In Craziness Lies Genius》<br>請調出作品中的「螢光黃綠色」";
+
+          if (boardImgEl) {
+            boardImgEl.src = q.boardImg;
+            boardImgEl.onerror = () => {
+              const rightBg = document.querySelector(".right-picker-panel img");
+              if (rightBg) boardImgEl.src = rightBg.src;
+            };
+          }
+        } else {
+          document.body.classList.remove("secret-stage-mode");
+          if (stageTitleEl)
+            stageTitleEl.textContent = "STAGE 02 // 色彩敏感度測試";
+          questionText.style.visibility = "hidden";
+          questionText.innerHTML = q.title;
+          qProgress.textContent = `第 ${currentQ + 1} / ${colorQuestions.length} 題`;
+
+          if (boardImgEl && q.boardImg) {
+            boardImgEl.onerror = null;
+            boardImgEl.src = q.boardImg;
+          }
         }
 
         targetSwatch.style.backgroundColor = q.targetHex;
-        qProgress.textContent = `第 ${currentQ + 1} / ${colorQuestions.length} 題`;
 
         // 換新題目時，重新顯示「點此調色」提示與虛線框
         if (clickTip) clickTip.style.display = "block";

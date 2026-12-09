@@ -582,3 +582,251 @@ input[type="submit"],
     url("../img/小裝飾/滑鼠鼠.png") 8 0,
     pointer !important;
 }
+
+/* =========================================================
+   ★ 唯一精簡完美版：慢速 3D 環形輪播 ＋ 隱藏大師聚光燈儀式感 ★
+   ========================================================= */
+
+/* 1. 統一慢速阻尼過場（0.85s 優雅緩停，並讓 z-index 延遲 0.3s 退層徹底消除跳掉感） */
+.carousel-container .card {
+  transition:
+    transform 0.85s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.75s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.65s ease,
+    z-index 0s linear 0.3s !important;
+  will-change: transform, opacity;
+}
+
+/* 2. 正前方主角位（完全沿用原始 scale(1.25) 完美置中大小） */
+.carousel-container .card.pos-center {
+  transform: translate3d(0, 0, 0) scale(1.25) !important;
+  filter: brightness(1);
+  opacity: 1 !important;
+  z-index: 20 !important;
+}
+
+/* 3. 右後方配角位（沿圓環向右後方退開並微微上抬 -25px 營造 3D 弧度） */
+.carousel-container .card.pos-right {
+  transform: translate3d(500px, -25px, 0) scale(0.75) !important;
+  filter: brightness(0.45);
+  opacity: 1 !important;
+  z-index: 10 !important;
+  pointer-events: none;
+}
+
+/* 4. 正後方遠處位（沿圓環弧頂收到正後方 -55px 處縮小淡出，絕不穿幫） */
+.carousel-container .card.pos-hidden {
+  transform: translate3d(0, -55px, 0) scale(0.45) !important;
+  filter: brightness(0.25);
+  opacity: 0 !important;
+  pointer-events: none !important;
+  z-index: 1 !important;
+}
+
+/* 5. 左後方配角位（與右後方完全對稱的 3D 圓環弧度） */
+.carousel-container .card.pos-left {
+  transform: translate3d(-500px, -25px, 0) scale(0.75) !important;
+  filter: brightness(0.45);
+  opacity: 1 !important;
+  z-index: 10 !important;
+  pointer-events: none;
+}
+
+/* 6. 確認角色後的發光放大動畫 */
+.carousel-container .card.selected-glow {
+  animation: selectedPulseGlow 1.05s ease-in-out infinite !important;
+  z-index: 30 !important;
+}
+
+/* =========================================================
+   ★ 隱藏角色 4（聶永真）專屬聚光燈儀式感特效 ★
+   ========================================================= */
+
+/* ★ 1. 外框本體只負責高級光暈，絕對不動 transform（讓退回兩邊 100% 絲滑滑動不瞬移！） ★ */
+.secret-card.pos-center {
+  filter: drop-shadow(0 0 12px rgba(255, 243, 176, 0.9))
+    drop-shadow(0 0 26px rgba(255, 212, 59, 0.6)) !important;
+}
+
+/* ★ 2. 改讓「裡面的掌機背板與內部元件」輕微呼吸，完全不干擾外框左右滑動過場！ ★ */
+.secret-card.pos-center .card-bg,
+.secret-card.pos-center .avatar-wrapper,
+.secret-card.pos-center .input-wrapper,
+.secret-card.pos-center .confirm-btn,
+.secret-card.pos-center .stat-item,
+.secret-card.pos-center .mini-btn {
+  animation: inner-master-breathe 3.6s ease-in-out 0.75s infinite;
+}
+
+@keyframes inner-master-breathe {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -5px;
+  }
+}
+
+/* 背後聖光射線：等卡片停妥後（0.55s）緩緩如聚光燈般點亮 */
+.secret-card.pos-center::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 240vmax;
+  height: 240vmax;
+  transform: translate3d(-50%, -50%, 0);
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 255, 255, 0.85) 0deg 2deg,
+    rgba(255, 248, 220, 0.45) 2deg 9deg,
+    transparent 9deg 20deg,
+    rgba(255, 224, 102, 0.42) 20deg 26deg,
+    transparent 26deg 36deg
+  );
+  -webkit-mask-image: radial-gradient(
+    circle,
+    rgba(0, 0, 0, 1) 16%,
+    rgba(0, 0, 0, 0.7) 50%,
+    rgba(0, 0, 0, 0.2) 100%
+  );
+  mask-image: radial-gradient(
+    circle,
+    rgba(0, 0, 0, 1) 16%,
+    rgba(0, 0, 0, 0.7) 50%,
+    rgba(0, 0, 0, 0.2) 100%
+  );
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  animation:
+    spotlight-reveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.55s forwards,
+    holo-rays-rotate 24s linear 0.55s infinite;
+  will-change: transform, opacity;
+}
+
+/* 卡片外圍純白金鑽星芒 */
+.secret-card.pos-center::after {
+  content: "✦";
+  position: absolute;
+  top: 4%;
+  right: -14%;
+  font-size: 30px;
+  color: #ffffff;
+  text-shadow:
+    0 0 10px #ffffff,
+    0 0 22px #ffe066,
+    -360px 45px 0 #ffffff,
+    -360px 45px 16px #ffe066,
+    -15px 360px 0 #fff9db,
+    -15px 360px 18px #ffd43b,
+    -350px 330px 0 #ffffff;
+  pointer-events: none;
+  z-index: 30;
+  opacity: 0;
+  animation:
+    spotlight-reveal 0.7s ease-out 0.6s forwards,
+    multi-stars-twinkle 1.4s ease-in-out 0.6s infinite alternate;
+}
+
+/* 藍色網格頭像框內部玻璃掃光（保留調好的滿版尺寸與 0.9 角色原比例） */
+.secret-card.pos-center .avatar-wrapper {
+  overflow: hidden;
+  top: 18%;
+  height: 36%;
+}
+
+.secret-card.pos-center .avatar-wrapper::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 80%;
+  height: 100%;
+  background: linear-gradient(
+    115deg,
+    transparent 15%,
+    rgba(255, 255, 255, 0.92) 50%,
+    rgba(255, 243, 191, 0.65) 60%,
+    transparent 85%
+  );
+  transform: translate3d(-180%, 0, 0) skewX(-25deg);
+  animation: screen-glint-sweep-gpu 2.4s infinite ease-in-out;
+  pointer-events: none;
+  z-index: 15;
+  will-change: transform;
+}
+
+.secret-card.pos-center .avatar-wrapper img {
+  filter: none !important;
+  transform: scale(0.9) !important;
+}
+
+/* 頂部 HIDDEN MASTER 字標 */
+.ssr-master-badge {
+  display: none;
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 16px;
+  letter-spacing: 3.5px;
+  text-shadow:
+    0 2px 0 #3b1e10,
+    0 0 10px #ffffff,
+    0 0 22px #ffe066,
+    0 0 36px #ffd43b;
+  white-space: nowrap;
+  z-index: 35;
+}
+
+.secret-card.pos-center .ssr-master-badge {
+  display: block;
+  opacity: 0;
+  animation: spotlight-reveal 0.7s ease-out 0.6s forwards;
+}
+
+/* 關鍵影格 */
+@keyframes spotlight-reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes holo-rays-rotate {
+  0% {
+    transform: translate3d(-50%, -50%, 0) rotate(0deg);
+  }
+  100% {
+    transform: translate3d(-50%, -50%, 0) rotate(360deg);
+  }
+}
+
+@keyframes multi-stars-twinkle {
+  0% {
+    transform: scale(0.85) rotate(-10deg);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.15) rotate(10deg);
+    opacity: 1;
+  }
+}
+
+@keyframes screen-glint-sweep-gpu {
+  0% {
+    transform: translate3d(-180%, 0, 0) skewX(-25deg);
+  }
+  45%,
+  100% {
+    transform: translate3d(260%, 0, 0) skewX(-25deg);
+  }
+}

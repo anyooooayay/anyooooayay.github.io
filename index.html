@@ -155,8 +155,8 @@
       /* 右上角常駐的像素音樂開關按鈕 */
       #global-bgm-btn {
         position: fixed;
-        top: 20px;
-        right: 20px;
+        top: 16px;
+        right: 16px;
         z-index: 9999;
         width: 46px;
         height: 46px;
@@ -177,12 +177,12 @@
         pointer-events: none;
       }
 
-      /* 全螢幕按鈕：筆電預設隱藏，只在手機／平板顯示並排在喇叭左邊 */
+      /* 全螢幕按鈕：筆電預設隱藏，手機／平板改為垂直排在喇叭正下方 */
       #fullscreen-btn {
         display: none;
         position: fixed;
-        top: 16px;
-        right: 70px;
+        top: 72px; /* 👈 原本 16px -> 改成 72px，排在喇叭正下方 */
+        right: 16px; /* 👈 原本 70px -> 改成 16px，與喇叭垂直對齊 */
         z-index: 9999;
         width: 46px;
         height: 46px;
@@ -201,11 +201,11 @@
         }
       }
 
-      /* iPhone 點擊全螢幕按鈕時的提示氣泡（預設隱藏） */
+      /* iPhone 點擊全螢幕按鈕時的提示氣泡（跟著往下移，才不會蓋到全螢幕按鈕） */
       #ios-fs-tip {
         display: none;
         position: fixed;
-        top: 70px;
+        top: 128px; /* 👈 跟著往下移到全螢幕按鈕下方 */
         right: 16px;
         z-index: 99995;
         background: #fffdf5;

@@ -274,6 +274,77 @@
       </div>
     </div>
 
+    <!-- ★ 隱藏版角色卡片 4（聶永真 Aaron Nieh）★ -->
+    <div class="card pos-hidden secret-card" data-char="角色 4">
+      <div class="ssr-master-badge">✦ HIDDEN MASTER ✦</div>
+      <img src="../img/角色/背板.png" class="card-bg" alt="隱藏角色大圖" />
+      <div class="avatar-wrapper">
+        <!-- 請確認你們放永真老師圖片的檔名是否為 永真.png 與 永真2.png -->
+        <img
+          src="../img/角色/人物/耳哥1.png"
+          class="avatar-normal"
+          alt="聶永真一般"
+        />
+        <img
+          src="../img/角色/人物/耳哥2.png"
+          class="avatar-hover"
+          alt="聶永真換圖"
+        />
+      </div>
+      <div class="input-wrapper">
+        <img src="../img/角色/輸入框.png" class="input-bg" alt="輸入框底圖" />
+        <input
+          type="text"
+          class="nickname-input"
+          placeholder="Aaron Nieh"
+          maxlength="12"
+        />
+      </div>
+      <button class="confirm-btn" onclick="confirmName(this)">
+        <img src="../img/角色/ok按鈕.png" class="ok-normal" alt="確認名字" />
+        <img
+          src="../img/角色/ok按鈕淺.png"
+          class="ok-hover"
+          alt="確認名字淺色"
+        />
+      </button>
+      <img
+        src="../img/角色/數值/綠一.png"
+        class="stat-item stat-pwr hover-zoom"
+        alt="PWR數值"
+      />
+      <img
+        src="../img/角色/數值/橘二.png"
+        class="stat-item stat-skl hover-zoom"
+        alt="SKL數值"
+      />
+      <img
+        src="../img/角色/數值/藍三.png"
+        class="stat-item stat-vcd hover-zoom"
+        alt="VCD數值"
+      />
+      <img
+        src="../img/角色/小按鈕四/左上紅.png"
+        class="mini-btn btn-red hover-zoom"
+        alt="紅色按鈕"
+      />
+      <img
+        src="../img/角色/小按鈕四/左下藍.png"
+        class="mini-btn btn-blue hover-zoom"
+        alt="藍色按鈕"
+      />
+      <img
+        src="../img/角色/小按鈕四/右上灰.png"
+        class="mini-btn btn-cross hover-zoom"
+        alt="十字按鈕"
+      />
+      <img
+        src="../img/角色/小按鈕四/右下綠.png"
+        class="mini-btn btn-green hover-zoom"
+        alt="綠色按鈕"
+      />
+    </div>
+
     <script>
       // 0. 抓取音效並設定音量（0.0 ~ 1.0）
       const sfxReady = document.getElementById("sfx-ready");
@@ -292,6 +363,29 @@
         }
       }
 
+      // ★ 隱藏角色 4（聶永真）滑到正中間時的「瞎趴閃亮登場音效」（免音檔自動合成）
+      function playSecretMasterSound() {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const notes = [523.25, 659.25, 783.99, 1046.5]; // Do Mi Sol 高音Do 璀璨和弦
+          notes.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.07);
+            gain.gain.setValueAtTime(0.35, ctx.currentTime + i * 0.07);
+            gain.gain.exponentialRampToValueAtTime(
+              0.01,
+              ctx.currentTime + i * 0.07 + 0.4,
+            );
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + i * 0.07);
+            osc.stop(ctx.currentTime + i * 0.07 + 0.4);
+          });
+        } catch (e) {}
+      }
+
       // ① 關閉開場說明彈窗（點擊 READY 時播放音效）
       const charIntroModal = document.getElementById("char-intro-modal");
       const closeIntroBtn = document.getElementById("close-intro-btn");
@@ -303,12 +397,13 @@
         });
       }
 
-      // ② 角色輪播與確認名字邏輯
+      // ② 角色輪播與確認名字邏輯（已升級支援 4 張卡片循環）
       const cards = document.querySelectorAll(".card");
       const nextBtn = document.querySelector(".next-page-link");
       const arrowBtns = document.querySelectorAll(".arrow-btn");
 
-      let positions = ["pos-left", "pos-center", "pos-right"];
+      // 4 張卡片位置：左、中、右、後方隱藏待機
+      let positions = ["pos-left", "pos-center", "pos-right", "pos-hidden"];
       let isConfirmed = false;
 
       // 頁面剛載入時：鎖定 NEXT 按鈕，並只開放中間卡片輸入
@@ -328,8 +423,21 @@
         }
 
         cards.forEach((card, index) => {
-          card.classList.remove("pos-left", "pos-center", "pos-right");
+          card.classList.remove(
+            "pos-left",
+            "pos-center",
+            "pos-right",
+            "pos-hidden",
+          );
           card.classList.add(positions[index]);
+
+          // ★ 偵測：如果滑到中間的剛好是「角色 4（隱藏版大師）」，立刻觸發閃亮音效！
+          if (
+            positions[index] === "pos-center" &&
+            card.classList.contains("secret-card")
+          ) {
+            playSecretMasterSound();
+          }
         });
 
         updateCardStates();
@@ -372,7 +480,7 @@
         // 幫中間選中的角色加上「發光 + 放大縮小」Class
         selectedCard.classList.add("selected-glow");
 
-        // 讓另外兩張卡片與左右箭頭自然淡出
+        // 讓另外三張卡片與左右箭頭自然淡出
         cards.forEach((c) => {
           if (c !== selectedCard) {
             c.style.opacity = "0";

@@ -346,12 +346,13 @@
         if (introModal) introModal.style.display = "none";
       }
 
-      // 兩題字體題庫：第 1 題中文 PNG 圖，第 2 題英文 PNG 圖
+      // 三題字體題庫：第 1 題中文、第 2 題英文、第 3 題隱藏大師特考（台電品牌識別）
       const fontRounds = [
         {
-          progressLabel: "第 1 / 2 題（中文字體篇）",
+          progressLabel: "第 1 / 3 題（中文字體篇）",
           btnLabel: "確認送出・查看解析",
           nextActionLabel: "進入第 2 題（英文字體篇）",
+          isSecret: false,
           items: [
             {
               id: "noto-sans",
@@ -374,9 +375,10 @@
           ],
         },
         {
-          progressLabel: "第 2 / 2 題（英文字體篇）",
-          btnLabel: "完成挑戰・查看解析",
-          nextActionLabel: "前往三大關總結算",
+          progressLabel: "第 2 / 3 題（英文字體篇）",
+          btnLabel: "確認送出・查看解析",
+          nextActionLabel: "進入隱藏魔王題（品牌識別篇）",
+          isSecret: false,
           items: [
             {
               id: "times",
@@ -398,6 +400,32 @@
             },
           ],
         },
+        {
+          progressLabel: " 3 / 3 題（大師特考篇）",
+          btnLabel: "完成最終挑戰・查看解析",
+          nextActionLabel: "前往三大關總結算",
+          isSecret: true,
+          items: [
+            {
+              id: "taipower-new",
+              label: "台電新版標準字（永真急制）",
+              imgSrc: "../img/字體題/台電新版.png", // 👈 請將台電新版標準字圖片存為此檔名
+              desc: "永真急制操刀新版識別：移除傳統繁複筆勢，筆畫結構幾何現代、轉折俐落且視覺重心統一，展現現代公共服務的清晰美學。",
+            },
+            {
+              id: "taipower-old",
+              label: "台電舊版標準字",
+              imgSrc: "../img/字體題/台電舊版.png", // 👈 請將台電舊版標準字圖片存為此檔名
+              desc: "台電早期傳統標準字：帶有濃厚手寫楷書與老式黑體筆意，筆畫較為厚重且細節繁複。",
+            },
+            {
+              id: "taipower-sans",
+              label: "漢儀盈光55U",
+              imgSrc: "../img/字體題/漢儀盈光55U.png", // 👈 記得將「漢儀盈光55U」排版的「台灣電力公司」存成此檔名放入資料夾（或保持原本台電黑體.png也可）
+              desc: "漢儀盈光55U：現代無襯線商業黑體，筆畫轉折帶有微圓角與幾何現代感，但字型結構與筆畫收尾細節與台電客製化新版標準字仍有所不同。",
+            },
+          ],
+        },
       ];
 
       let currentFontRound = 0;
@@ -410,8 +438,36 @@
         const roundData = fontRounds[roundIndex];
         const progressEl = document.getElementById("font-q-progress");
         const submitBtnEl = document.getElementById("font-submit-btn");
+        const stageHeaderEl = document.querySelector(
+          "#font-game-stage .stage-header",
+        );
+        const stageTitleEl = stageHeaderEl
+          ? stageHeaderEl.querySelector("span:first-child")
+          : null;
+
         if (progressEl) progressEl.textContent = roundData.progressLabel;
         if (submitBtnEl) submitBtnEl.textContent = roundData.btnLabel;
+
+        // ★ 如果是第 3 題（隱藏大師特考），切換為黑底螢光綠帥氣模式 ★
+        if (roundData.isSecret) {
+          if (stageHeaderEl) {
+            stageHeaderEl.style.background = "#141414";
+            stageHeaderEl.style.borderColor = "#c7f000";
+            stageHeaderEl.style.color = "#c7f000";
+            stageHeaderEl.style.boxShadow = "0 0 20px rgba(199, 240, 0, 0.8)";
+          }
+          if (stageTitleEl)
+            stageTitleEl.textContent = "★ SECRET STAGE // 台電字體";
+        } else {
+          if (stageHeaderEl) {
+            stageHeaderEl.style.background = "";
+            stageHeaderEl.style.borderColor = "";
+            stageHeaderEl.style.color = "";
+            stageHeaderEl.style.boxShadow = "";
+          }
+          if (stageTitleEl)
+            stageTitleEl.textContent = "STAGE 03 // 字體辨識配對";
+        }
 
         cards.forEach((c) => {
           c.classList.remove("selected-card");
@@ -602,7 +658,7 @@
         document.getElementById("font-explain-modal").style.display = "flex";
       }
 
-      // 點擊解析彈窗「繼續」按鈕 -> 切第 2 題或總結算
+      // 點擊解析彈窗「繼續」按鈕 -> 依序切換第 2 題、第 3 題（隱藏關），全部做完進入總結算
       function proceedAfterExplain() {
         if (sfxClick) {
           sfxClick.currentTime = 0;
@@ -610,9 +666,10 @@
         }
         document.getElementById("font-explain-modal").style.display = "none";
 
-        if (currentFontRound === 0) {
-          currentFontRound = 1;
-          loadFontRound(1);
+        // ★ 支援 3 題循環（0 -> 1 -> 2 隱藏大師題 -> 總結算）
+        if (currentFontRound < 2) {
+          currentFontRound++;
+          loadFontRound(currentFontRound);
           return;
         }
 
@@ -621,9 +678,10 @@
           stage3Bgm.currentTime = 0;
         }
 
-        const totalQuestions = 14;
+        // ★ 三大關各加一題後的總分：第一關(6) + 第二關(4) + 第三關(9) = 19 分
+        const totalQuestions = 19;
         const totalScore = s1 + s2 + totalStage3Score;
-        const passThreshold = 8;
+        const passThreshold = 11; // 達 11 分以上即算通關
 
         const gameStage = document.getElementById("font-game-stage");
         if (gameStage) gameStage.style.display = "none";
@@ -635,9 +693,11 @@
           "角色 1": "../img/角色/角色1金牌.png",
           "角色 2": "../img/角色/角色2金牌.png",
           "角色 3": "../img/角色/角色3金牌.png",
+          "角色 4": "../img/角色/角色4金牌.png", // 👈 隱藏角色 4 金牌圖（若還沒畫可先填角色1金牌.png）
           角色1: "../img/角色/角色1金牌.png",
           角色2: "../img/角色/角色2金牌.png",
           角色3: "../img/角色/角色3金牌.png",
+          角色4: "../img/角色/角色4金牌.png",
         };
 
         setTimeout(() => {
@@ -655,15 +715,17 @@
               "角色 1": "../video/角色1通關.mp4",
               "角色 2": "../video/角色2通關.mp4",
               "角色 3": "../video/角色3通關.mp4",
+              "角色 4": "../video/角色4通關.mp4", // 👈 隱藏角色 4 通關影片（若無專屬影片可先填角色1通關.mp4）
               角色1: "../video/角色1通關.mp4",
               角色2: "../video/角色2通關.mp4",
               角色3: "../video/角色3通關.mp4",
+              角色4: "../video/角色4通關.mp4",
             };
 
-            // 2. 第二支共通結局影片：三個老師變回來的影片路徑（請改成實際資料夾與檔名！）
+            // 2. 第二支共通結局影片：三個老師變回來的影片路徑
             const TEACHERS_RETURN_VIDEO = "../video/開場倒轉.mp4";
 
-            // 建立播放清單（有角色影片就先播角色影片，接著自動播三個老師變回來影片）
+            // 建立播放清單
             const videoQueue = [];
             if (winVideoMap[savedChar]) {
               videoQueue.push(winVideoMap[savedChar]);
@@ -691,14 +753,15 @@
               failScoreEl.textContent = `${totalScore}/${totalQuestions}`;
             if (failNameEl) failNameEl.textContent = savedName;
 
-            /// 補回失敗角色圖對照表，解除 ReferenceError 卡死！
             const failCharacterMap = {
               "角色 1": "../img/角色/角色1哭哭.png",
               "角色 2": "../img/角色/角色2哭哭.png",
               "角色 3": "../img/角色/角色3哭哭.png",
+              "角色 4": "../img/角色/角色4哭哭.png", // 👈 隱藏角色 4 哭哭圖（若還沒畫可先填角色1哭哭.png）
               角色1: "../img/角色/角色1哭哭.png",
               角色2: "../img/角色/角色2哭哭.png",
               角色3: "../img/角色/角色3哭哭.png",
+              角色4: "../img/角色/角色4哭哭.png",
             };
 
             if (failCharImg && failCharacterMap[savedChar]) {
@@ -804,17 +867,18 @@
         const savedChar = localStorage.getItem("selectedCharacter") || "角色 1";
         const sfxWin = document.getElementById("sfx-win");
 
-        const finalTotalQuestions = 14;
+        const finalTotalQuestions = 19; // 👈 這裡原本還是 14，改成 19！
         const finalTotalScore = s1 + s2 + totalStage3Score;
         const winCharacterMap = {
           "角色 1": "../img/角色/角色1金牌.png",
           "角色 2": "../img/角色/角色2金牌.png",
           "角色 3": "../img/角色/角色3金牌.png",
+          "角色 4": "../img/角色/角色4金牌.png", // 👈 補上這兩行！
           角色1: "../img/角色/角色1金牌.png",
           角色2: "../img/角色/角色2金牌.png",
           角色3: "../img/角色/角色3金牌.png",
+          角色4: "../img/角色/角色4金牌.png",
         };
-
         if (sfxWin) {
           sfxWin.volume = 0.8;
           sfxWin.currentTime = 0;
@@ -1041,22 +1105,8 @@
         }
 
         const isFail = captureElementId === "residence-capture-area";
-        const modal = document.getElementById("qr-share-modal");
-        const loadingBox = document.getElementById("qr-loading-box");
-        const qrBox = document.getElementById("qrcode-canvas-box");
-        const titleEl = document.getElementById("qr-modal-title");
-        const hintEl = document.getElementById("qr-modal-hint");
 
-        if (titleEl) titleEl.textContent = titleText;
-        if (loadingBox) loadingBox.style.display = "block";
-        if (qrBox) {
-          qrBox.style.display = "none";
-          qrBox.innerHTML = "";
-        }
-        if (hintEl) hintEl.textContent = "正在生成專屬 QR Code，請稍候...";
-        if (modal) modal.style.display = "flex";
-
-        // 1. 使用瀏覽器原生 Canvas 合成證書（統一使用 containerRect 變數）
+        // 1. 使用瀏覽器原生 Canvas 合成高畫質證書（與原本座標完全一致）
         const outCanvas = document.createElement("canvas");
         const bgImg = document.querySelector(`#${captureElementId} .cert-bg`);
         const rawW = (bgImg && bgImg.naturalWidth) || 1200;
@@ -1075,7 +1125,6 @@
           .getElementById(captureElementId)
           .getBoundingClientRect();
 
-        // 畫上自拍照片或鏡頭畫面（改用 offset 原始座標 + cover 置中裁切，手機與電腦 100% 不跑位）
         const containerEl = document.getElementById(captureElementId);
         const cw = containerEl ? containerEl.offsetWidth : 0;
         const ch = containerEl ? containerEl.offsetHeight : 0;
@@ -1103,11 +1152,10 @@
             boxY += matrix.m42;
           }
 
-          // 👇 匯出圖片專用：自拍照片（鏡頭框）位置與大小微調（百分比）
-          const camOffsetX = 0.015; // 負數＝往左移，正數＝往右移（例如 -0.01 代表往左 1%）
-          const camOffsetY = 0.0; // 負數＝往上移，正數＝往下移（例如 -0.01 代表往上 1%）
-          const camScaleW = 1.0; // 寬度縮放比例（1.0＝原尺寸，0.95＝縮小 5%，1.05＝放大 5%）
-          const camScaleH = 1.0; // 高度縮放比例（1.0＝原尺寸，0.95＝縮小 5%，1.05＝放大 5%）
+          const camOffsetX = 0.015;
+          const camOffsetY = 0.0;
+          const camScaleW = 1.0;
+          const camScaleH = 1.0;
 
           const destX = (boxX / cw + camOffsetX) * w;
           const destY = (boxY / ch + camOffsetY) * h;
@@ -1154,7 +1202,7 @@
           }
         }
 
-        // 畫上角色圖與皇冠／膠帶（共用上方的 containerEl、cw、ch）
+        // 畫上角色圖與皇冠／膠帶
         const charImg = document.getElementById(
           isFail ? "fail-char-img" : "cert-char-img",
         );
@@ -1201,7 +1249,7 @@
           }
         });
 
-        // 畫上玩家名字與總分（含匯出圖片專用微調座標，可自由調整到一像素不差）
+        // 畫上玩家名字與總分
         const nameEl = document.getElementById(
           isFail ? "fail-player-name" : "cert-player-name",
         );
@@ -1212,15 +1260,14 @@
         const textItems = [
           {
             el: scoreEl,
-            // 格式：isFail ? 失敗居留證數值(已調好不動) : 通關成功獎狀數值(改這裡)
-            offsetX: isFail ? -0.015 : -0.012, // 👈 改冒號後面的數字，單獨調「成功獎狀」題數左右（負數往左、正數往右）
-            offsetY: isFail ? -0.001 : -0.001, // 👈 改冒號後面的數字，單獨調「成功獎狀」題數上下（負數往上、正數往下）
+            offsetX: isFail ? -0.015 : -0.012,
+            offsetY: isFail ? -0.001 : -0.001,
             letterSpacing: "2px",
           },
           {
             el: nameEl,
-            offsetX: isFail ? -0.015 : -0.015, // 👈 改冒號後面的數字，單獨調「成功獎狀」名字左右
-            offsetY: isFail ? -0.0002 : -0.0001, // 👈 改冒號後面的數字，單獨調「成功獎狀」名字上下
+            offsetX: isFail ? -0.015 : -0.015,
+            offsetY: isFail ? -0.0002 : -0.0001,
             letterSpacing: "3px",
           },
         ];
@@ -1239,7 +1286,6 @@
             const baseY =
               (r.top + r.height / 2 - containerRect.top) / containerRect.height;
 
-            // 套用百分比微調偏移量
             const drawX = (baseX + offsetX) * w;
             const drawY = (baseY + offsetY) * h;
 
@@ -1251,14 +1297,69 @@
             ctx.textAlign = align;
             ctx.textBaseline = "middle";
 
-            // 套用字距設定，畫完後自動歸零以免影響其他文字
             ctx.letterSpacing = letterSpacing || "0px";
             ctx.fillText(txtEl.textContent.trim(), drawX, drawY);
             ctx.letterSpacing = "0px";
           }
         });
-        // 壓縮成高畫質 JPEG 加速上傳（1 秒內秒傳）
+
+        const savedName =
+          localStorage.getItem("playerName") || "勇闖視傳系玩家";
+        const fileName = `${isFail ? "異世界永久居留證" : "異世界逃脫證明書"}_${savedName}.jpg`;
         const dataUrl = outCanvas.toDataURL("image/jpeg", 0.92);
+
+        // ★ 2. 偵測是否為手機／平板裝置：直接叫出手機原生分享面板（可直接存相簿、分享 IG / LINE）！
+        const isMobile =
+          /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+            navigator.userAgent,
+          ) ||
+          (navigator.maxTouchPoints > 1 && window.innerWidth <= 1024);
+
+        if (isMobile) {
+          try {
+            const blob = await new Promise((resolve) =>
+              outCanvas.toBlob(resolve, "image/jpeg", 0.92),
+            );
+            const file = new File([blob], fileName, { type: "image/jpeg" });
+
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                files: [file],
+                title: isFail ? "異世界永久居留證" : "異世界逃脫證明書",
+                text: "我剛剛完成了《勇闖視傳系》大挑戰！",
+              });
+              return;
+            }
+          } catch (shareErr) {
+            if (shareErr && shareErr.name === "AbortError") return;
+            console.warn("原生分享不支援，改用直接下載：", shareErr);
+          }
+
+          // 若遇到 App 內建瀏覽器不支援直接分享檔案，自動下載圖片
+          const link = document.createElement("a");
+          link.download = fileName;
+          link.href = dataUrl;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          return;
+        }
+
+        // ★ 3. 電腦版（展場螢幕）：維持原本的 QR Code 掃碼領取流程 ★
+        const modal = document.getElementById("qr-share-modal");
+        const loadingBox = document.getElementById("qr-loading-box");
+        const qrBox = document.getElementById("qrcode-canvas-box");
+        const titleEl = document.getElementById("qr-modal-title");
+        const hintEl = document.getElementById("qr-modal-hint");
+
+        if (titleEl) titleEl.textContent = titleText;
+        if (loadingBox) loadingBox.style.display = "block";
+        if (qrBox) {
+          qrBox.style.display = "none";
+          qrBox.innerHTML = "";
+        }
+        if (hintEl) hintEl.textContent = "正在生成專屬 QR Code，請稍候...";
+        if (modal) modal.style.display = "flex";
 
         try {
           if (!navigator.onLine) throw new Error("離線模式");
@@ -1266,10 +1367,9 @@
           const controller = new AbortController();
           const timeoutId = setTimeout(() => controller.abort(), 8000);
 
-          // 組合正確的 ImgBB 上傳網址（避免自動縮短）
           const uploadUrl = [
             "https://",
-            "api.imgbb.com",
+            "https://imgbb.com",
             "/1/upload?key=",
             IMGBB_API_KEY,
           ].join("");
@@ -1286,10 +1386,9 @@
           const result = await response.json();
 
           if (result && result.success && result.data && result.data.url) {
-            // 組合正確的 QR Code 條碼產生器網址
             const qrApiBase = [
               "https://",
-              "api.qrserver.com",
+              "https://qrserver.com",
               "/v1/create-qr-code/?size=210x210&color=002376&data=",
             ].join("");
 
@@ -1318,10 +1417,8 @@
             hintEl.textContent =
               "已為您將高畫質紀念證書直接下載儲存至電腦資料夾！";
           }
-          const savedName =
-            localStorage.getItem("playerName") || "勇闖視傳系玩家";
           const link = document.createElement("a");
-          link.download = `${isFail ? "異世界永久居留證" : "異世界逃脫證明書"}_${savedName}.jpg`;
+          link.download = fileName;
           link.href = dataUrl;
           document.body.appendChild(link);
           link.click();

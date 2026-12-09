@@ -1207,3 +1207,12 @@ input[type="submit"],
 #font-intro-modal .intro-rules p:last-child {
   margin-bottom: 0 !important;
 }
+/* =====================================================================
+   通關獎狀（#success-modal）滿版背景圖設定
+   ===================================================================== */
+#success-modal {
+  background-image: url("../img/背景/首頁純背景.png") !important; /* 👈 改成你們實際的背景圖路徑與檔名 */
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+}
